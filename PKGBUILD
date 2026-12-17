@@ -1,38 +1,33 @@
-# Maintainer: Mark Wagie <mark at manjaro dot org>
-# Contributor: Jonathon Fernyhough
+# Maintainer:  Jonathon Fernyhough <jonathon+m2x+dev>
 # Contributor: Sven-Hendrik Haase <svenstaro@gmail.com>
 # Contributor: Felix Yan <felixonmars@archlinux.org>
 # Contributor: Levente Polyak <anthraxx[at]archlinux[dot]org>
+# Contributor: Sinyria < sinyria ad speed dod at >
+# Contributor: SoftExpert <softexpert at gmail dot com>
 
+_pkgbase=nvidia-settings
 pkgbase=nvidia-470xx-settings
 pkgname=('nvidia-470xx-settings' 'libxnvctrl-470xx')
 pkgver=470.256.02
-pkgrel=2
+pkgrel=3
 pkgdesc='Tool for configuring the NVIDIA graphics driver'
 url='https://github.com/NVIDIA/nvidia-settings'
 arch=('x86_64')
 license=('GPL2')
-makedepends=('inetutils' 'jansson' 'gtk3' 'libxv' 'libvdpau' "nvidia-utils=${pkgver}" 'libxext')
-options=('staticlibs' 'lto')
-source=(nvidia-settings-${pkgver}.tar.gz::https://github.com/NVIDIA/nvidia-settings/archive/${pkgver}.tar.gz
-        libxnvctrl_so.patch
-        remove-gtk2.patch)
+makedepends=('inetutils' 'jansson' 'gtk2' 'gtk3' 'libxv' 'libvdpau' 'nvidia-470xx-utils' 'libxext')
+options=('staticlibs')
+source=(${pkgbase}-${pkgver}.tar.gz::https://github.com/NVIDIA/nvidia-settings/archive/${pkgver}.tar.gz
+        libxnvctrl_so.patch)
 sha512sums=('ffcae8ff5d525aff43a83c919b663ba125e055fe6506bb26bc2d41a2127a2721a199242fe83f74705a1f532047286be498ae18e8f01c9091d5e9edf95f94b76f'
-            '91ff94736063b911c83b8876fe3e3778db82e0ffe0102036d81a3a6e872ca44a585914646fcbbbe399cd63aa17685fc7f73263ec4f4084f48768ca4d704037fa'
-            'be63333976d373ebdb7e5de7e47274399512686802f1f0929b8945c39d5e3bcdf1604bffdd27571fb0291219b9a9a402ac5bceba140e6d7684fd30e97a4dbb00')
+            '91ff94736063b911c83b8876fe3e3778db82e0ffe0102036d81a3a6e872ca44a585914646fcbbbe399cd63aa17685fc7f73263ec4f4084f48768ca4d704037fa')
 
 prepare() {
-  cd nvidia-settings-${pkgver}
+  cd ${_pkgbase}-${pkgver}
   patch -p0 < "${srcdir}/libxnvctrl_so.patch"
-
-  # Based on 525.53:
-  # https://github.com/NVIDIA/nvidia-settings/commit/76b10f1b028cdccfa1b524955d9b8ca719c206c6
-  patch -Np1 -i "${srcdir}/remove-gtk2.patch"
 }
 
 build() {
-  cd nvidia-settings-${pkgver}
-  export CFLAGS+=" -ffat-lto-objects"
+  cd ${_pkgbase}-${pkgver}
   export PREFIX=/usr
   export NV_USE_BUNDLED_LIBJANSSON=0
   export OUTPUTDIR=out
@@ -41,12 +36,12 @@ build() {
 }
 
 package_nvidia-470xx-settings() {
-  depends=('jansson' 'gtk3' 'libxv' 'libvdpau' "nvidia-utils=${pkgver}" "libxnvctrl=${pkgver}")
-  provides=("nvidia-settings=${pkgver}")
+  depends=('jansson' 'gtk3' 'libxv' 'libvdpau' 'nvidia-470xx-utils' 'libxnvctrl-470xx')
+  provides=('nvidia-settings')
   conflicts=('nvidia-settings')
 
-  cd nvidia-settings-${pkgver}
-  DESTDIR="${pkgdir}" make install
+  cd ${_pkgbase}-${pkgver}
+  make DESTDIR="${pkgdir}" install
 
   install -D -m644 doc/nvidia-settings.desktop "${pkgdir}/usr/share/applications/nvidia-settings.desktop"
   install -D -m644 doc/nvidia-settings.png "${pkgdir}/usr/share/pixmaps/nvidia-settings.png"
@@ -56,21 +51,24 @@ package_nvidia-470xx-settings() {
     -e 's/__NVIDIA_SETTINGS_DESKTOP_CATEGORIES__/Settings;HardwareSettings;/' \
     -e 's/Icon=.*/Icon=nvidia-settings/' \
     -i "${pkgdir}/usr/share/applications/nvidia-settings.desktop"
+
+  rm "$pkgdir/usr/lib/libnvidia-gtk2.so.$pkgver"
 }
 
 package_libxnvctrl-470xx() {
   depends=('libxext')
   pkgdesc='NVIDIA NV-CONTROL X extension'
-  provides=('libXNVCtrl.so' "libxnvctrl=${pkgver}")
+  provides=('libxnvctrl' 'libXNVCtrl.so')
   conflicts=('libxnvctrl')
 
-  cd nvidia-settings-${pkgver}
+  cd ${_pkgbase}-${pkgver}
   install -Dm 644 doc/{NV-CONTROL-API.txt,FRAMELOCK.txt} -t "${pkgdir}/usr/share/doc/${pkgname}"
   install -Dm 644 samples/{Makefile,README,*.c,*.h,*.mk} -t "${pkgdir}/usr/share/doc/${pkgname}/samples"
 
-  install -Dm 644 src/libXNVCtrl/*.h -t "${pkgdir}/usr/include/NVCtrl"
+  cd src/libXNVCtrl
+  install -Dm 644 ./*.h -t "${pkgdir}/usr/include/NVCtrl"
   install -d "${pkgdir}/usr/lib"
-  cp -Pr src/libXNVCtrl/out/libXNVCtrl.* -t "${pkgdir}/usr/lib"
+  cp -Pr out/libXNVCtrl.* -t "${pkgdir}/usr/lib"
 }
 
 # vim: ts=2 sw=2 et:
