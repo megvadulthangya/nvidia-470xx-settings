@@ -105,10 +105,10 @@ package_libxnvctrl-470xx-debian-based() {
     cd "${_pkgbase}-${pkgver}"
 
     install -Dm644 doc/{NV-CONTROL-API.txt,FRAMELOCK.txt} \
-        -t "${pkgdir}/usr/share/doc/${pkgname}"
+        -t "${pkgdir}/usr/share/doc/libxnvctrl-470xx"
 
     install -Dm644 samples/{Makefile,README,*.c,*.h,*.mk} \
-        -t "${pkgdir}/usr/share/doc/${pkgname}/samples"
+        -t "${pkgdir}/usr/share/doc/libxnvctrl-470xx/samples"
 
     install -Dm644 src/libXNVCtrl/*.h \
         -t "${pkgdir}/usr/include/NVCtrl"
